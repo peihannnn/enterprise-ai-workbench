@@ -1,0 +1,13 @@
+# Python environment and cache
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets: never commit API keys
+.env
+
+# Generated data (rebuilt from scripts)
+*.db
+
+# Mac system files
+.DS_Store
