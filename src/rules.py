@@ -10,22 +10,45 @@ def check_bank_change(invoice):
         return "bank_change"
     return None
 
+def check_calculation(invoice):
+    expected_subtotal = (
+        invoice["quantity"] * invoice["unit_price"]
+    )
+
+    expected_total = (
+        invoice["subtotal"] + invoice["tax"]
+    )
+
+    if (
+        invoice["subtotal"] != expected_subtotal or 
+        invoice["total"] != expected_total
+    ):
+        return "calculation_error"
+
+    return None
+
 # --- Run the rules on every invoice ---
 conn = sqlite3.connect("workbench.db")
 conn.row_factory = sqlite3.Row
 
+
 invoices = conn.execute("""
-    SELECT i.*, v.bank_account AS vendor_bank 
-    FROM invoices i 
-    JOIN vendors v ON i.vendor_id = v.vendor_id
+    SELECT
+        i.*,
+        v.bank_account AS vendor_bank
+    FROM invoices AS i
+    JOIN vendors AS v
+        ON i.vendor_id = v.vendor_id
     ORDER BY i.invoice_id
 """).fetchall()
 
 for invoice in invoices:
-    print (invoice["invoice_id"],
-           check_missing_po(invoice),
-           check_bank_change(invoice))
+    print(
+        invoice["invoice_id"],
+        check_missing_po(invoice),
+        check_bank_change(invoice),
+        check_calculation(invoice)
+    )
 
 conn.close()
-        
- 
+
