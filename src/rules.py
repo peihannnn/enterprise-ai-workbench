@@ -20,32 +20,54 @@ def check_calculation(invoice):
     )
 
     if (
-        invoice["subtotal"] != expected_subtotal or 
-        invoice["total"] != expected_total
+        invoice["subtotal"] != expected_subtotal
+        or invoice["total"] != expected_total
     ):
         return "calculation_error"
 
     return None
 
-def check_duplicate(invoice,seen):
-    key = (invoice["vendor_id"], invoice["invoice_number"])
+def check_duplicate(invoice, seen):
+    key = (
+        invoice["vendor_id"],
+        invoice["invoice_number"]
+    )
+
     if key in seen:
         return "duplicate_invoice"
+
     seen.add(key)
+    return None
+
+def check_quantity(invoice):
+    billed = invoice["quantity"]
+    received = invoice["qty_received"]
+
+    if received is None:
+        return None
+
+    if billed > received:
+        return "quantity_mismatch"
 
     return None
 
-# --- Run the rules on every invoice ---
 conn = sqlite3.connect("workbench.db")
 conn.row_factory = sqlite3.Row
 
 invoices = conn.execute("""
     SELECT
         i.*,
-        v.bank_account AS vendor_bank
+        v.bank_account AS vendor_bank,
+        r.qty_received
     FROM invoices AS i
     JOIN vendors AS v
         ON i.vendor_id = v.vendor_id
+    LEFT JOIN (
+        SELECT po_id, SUM(quantity_received) AS qty_received
+        FROM receipts
+        GROUP BY po_id
+    ) AS r
+        ON i.po_id = r.po_id
     ORDER BY i.invoice_id
 """).fetchall()
 
@@ -57,10 +79,8 @@ for invoice in invoices:
         check_missing_po(invoice),
         check_bank_change(invoice),
         check_calculation(invoice),
-        check_duplicate(invoice, seen)
+        check_duplicate(invoice, seen),
+        check_quantity(invoice)
     )
 
 conn.close()
-
-
-
