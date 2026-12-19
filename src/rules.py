@@ -27,10 +27,17 @@ def check_calculation(invoice):
 
     return None
 
+def check_duplicate(invoice,seen):
+    key = (invoice["vendor_id"], invoice["invoice_number"])
+    if key in seen:
+        return "duplicate_invoice"
+    seen.add(key)
+
+    return None
+
 # --- Run the rules on every invoice ---
 conn = sqlite3.connect("workbench.db")
 conn.row_factory = sqlite3.Row
-
 
 invoices = conn.execute("""
     SELECT
@@ -42,13 +49,18 @@ invoices = conn.execute("""
     ORDER BY i.invoice_id
 """).fetchall()
 
+seen = set()
+
 for invoice in invoices:
     print(
         invoice["invoice_id"],
         check_missing_po(invoice),
         check_bank_change(invoice),
-        check_calculation(invoice)
+        check_calculation(invoice),
+        check_duplicate(invoice, seen)
     )
 
 conn.close()
+
+
 
