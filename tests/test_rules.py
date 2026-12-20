@@ -4,7 +4,8 @@ from src.rules import (
     check_bank_change, 
     check_price, 
     check_quantity, 
-    check_duplicate
+    check_duplicate,
+    route
 )
 
 
@@ -148,3 +149,22 @@ def test_check_duplicate_flags_same_invoice_twice():
 
     assert check_duplicate(invoice, seen) is None
     assert check_duplicate(invoice, seen) == "duplicate_invoice"
+
+def test_route_approves_clean_invoice():
+    assert route([]) == "auto_approve"
+
+def test_route_sends_bank_change_to_human():
+    labels = ["bank_change"]
+    assert route(labels) == "human_only"
+
+def test_route_flags_duplicate_invoice():
+    labels = ["duplicate_invoice"]
+    assert route(labels) == "rules_hold"
+
+def test_route_flags_price_mismatch():
+    labels = ["price_mismatch"]
+    assert route(labels) == "ai_review"
+
+def test_route_bank_change_wins_over_price_mismatch():
+    labels = ["price_mismatch", "bank_change"]
+    assert route(labels) == "human_only"
