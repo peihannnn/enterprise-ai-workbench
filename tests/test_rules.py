@@ -1,4 +1,11 @@
-from src.rules import check_calculation, check_missing_po, check_bank_change, check_price, check_quantity
+from src.rules import (
+    check_calculation, 
+    check_missing_po, 
+    check_bank_change, 
+    check_price, 
+    check_quantity, 
+    check_duplicate
+)
 
 
 def test_missing_po_flags_invoice_without_po():
@@ -79,35 +86,65 @@ def test_check_price_skips_when_po_price_is_missing():
 
     assert check_price(invoice) is None
 
-def test_check_calculation_flags_subtotal_mismatch():
+def test_calculation_flags_subtotal_mismatch():
     invoice = {
         "quantity": 20,
-        "unit_price": 200.00,
-        "subtotal": 4500.00,
-        "tax": 0.00,
-        "total": 4400.00
+        "unit_price": 200,
+        "subtotal": 4500,
+        "tax": 0,
+        "total": 4500
     }
 
     assert check_calculation(invoice) == "calculation_error"
 
-def test_check_calculation_flags_total_mismatch():
+
+def test_calculation_flags_total_mismatch():
     invoice = {
         "quantity": 20,
-        "unit_price": 200.00,
-        "subtotal": 4500.00,
-        "tax": 000.00,
-        "total": 4500.00
+        "unit_price": 200,
+        "subtotal": 4000,
+        "tax": 400,
+        "total": 4500
     }
 
     assert check_calculation(invoice) == "calculation_error"
 
-def test_check_calculation_passes_when_totals_match():
+def test_calculation_passes_when_everything_matches():
     invoice = {
         "quantity": 20,
-        "unit_price": 200.00,
-        "subtotal": 4000.00,
-        "tax": 0.00,
-        "total": 4000.00
+        "unit_price": 200,
+        "subtotal": 4000,
+        "tax": 400,
+        "total": 4400
     }
 
-    assert check_calculation(invoice) is None   
+    assert check_calculation(invoice) is None
+
+
+def test_check_duplicate_passes_same_number_different_vendor():
+    seen = set()
+
+    invoice1 = {
+        "vendor_id": 101,
+        "invoice_number": "A-001"
+    }
+
+    invoice2 = {
+        "vendor_id": 102,
+        "invoice_number": "A-001"
+    }
+
+    assert check_duplicate(invoice1, seen) is None
+    assert check_duplicate(invoice2, seen) is None
+
+
+def test_check_duplicate_flags_same_invoice_twice():
+    seen = set()
+
+    invoice = {
+        "vendor_id": 1,
+        "invoice_number": "A-001"
+    }
+
+    assert check_duplicate(invoice, seen) is None
+    assert check_duplicate(invoice, seen) == "duplicate_invoice"
