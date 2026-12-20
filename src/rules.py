@@ -3,7 +3,7 @@ import sqlite3
 def check_missing_po(invoice):
     if invoice["po_id"] is None:
         return "missing_po"
-    return None
+    return None  
 
 def check_bank_change(invoice):
     if invoice["bank_account"] != invoice["vendor_bank"]:
@@ -83,61 +83,63 @@ def route(labels):
 
     return "ai_review"
 
-conn = sqlite3.connect("workbench.db")
-conn.row_factory = sqlite3.Row
+if __name__ == "__main__":
 
-invoices = conn.execute("""
-    SELECT
-        i.*,
-        v.bank_account AS vendor_bank,
-        r.qty_received,
-        p.unit_price AS po_price
-    FROM invoices AS i
-    JOIN vendors AS v
-        ON i.vendor_id = v.vendor_id
-    LEFT JOIN purchase_orders AS p
-        ON i.po_id = p.po_id
-    LEFT JOIN (
-        SELECT po_id, SUM(quantity_received) AS qty_received
-        FROM receipts
-        GROUP BY po_id
-    ) AS r
-        ON i.po_id = r.po_id
-    ORDER BY i.invoice_id
-""").fetchall()
+    conn = sqlite3.connect("workbench.db")
+    conn.row_factory = sqlite3.Row
 
-seen = set()
+    invoices = conn.execute("""
+        SELECT
+            i.*,
+            v.bank_account AS vendor_bank,
+            r.qty_received,
+            p.unit_price AS po_price
+        FROM invoices AS i
+        JOIN vendors AS v
+            ON i.vendor_id = v.vendor_id
+        LEFT JOIN purchase_orders AS p
+            ON i.po_id = p.po_id
+        LEFT JOIN (
+            SELECT po_id, SUM(quantity_received) AS qty_received
+            FROM receipts
+            GROUP BY po_id
+        ) AS r
+            ON i.po_id = r.po_id
+        ORDER BY i.invoice_id
+    """).fetchall()
 
-for invoice in invoices:
-    labels = []
+    seen = set()
 
-    result = check_missing_po(invoice)
-    if result is not None:
-        labels.append(result)
+    for invoice in invoices:
+        labels = []
 
-    result = check_bank_change(invoice)
-    if result is not None:
-        labels.append(result)
+        result = check_missing_po(invoice)
+        if result is not None:
+            labels.append(result)
 
-    result = check_calculation(invoice)
-    if result is not None:
-        labels.append(result)
+        result = check_bank_change(invoice)
+        if result is not None:
+            labels.append(result)
 
-    result = check_duplicate(invoice, seen)
-    if result is not None:
-        labels.append(result)
+        result = check_calculation(invoice)
+        if result is not None:
+            labels.append(result)
 
-    result = check_quantity(invoice)
-    if result is not None:
-        labels.append(result)
+        result = check_duplicate(invoice, seen)
+        if result is not None:
+            labels.append(result)
 
-    result = check_price(invoice)
-    if result is not None:
-        labels.append(result)
+        result = check_quantity(invoice)
+        if result is not None:
+            labels.append(result)
 
-    print(
-        invoice["invoice_id"],
-        labels,
-        route(labels)
-)
-conn.close()
+        result = check_price(invoice)
+        if result is not None:
+            labels.append(result)
+
+        print(
+            invoice["invoice_id"],
+            labels,
+            route(labels)
+    )
+    conn.close()
