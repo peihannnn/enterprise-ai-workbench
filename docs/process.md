@@ -27,3 +27,10 @@
 - Rules handle anything that can be calculated with certainty.
 - The AI investigates and recommends; a human approves every AI recommendation.
 - Cases are escalated to a human when the AI's confidence is low or the risk is high (bank changes, large amounts).
+
+## Price tolerance
+
+A price difference is accepted automatically only if it is **within 2% AND within $100**. If either limit is exceeded, the invoice is flagged as `price_mismatch`.
+
+- Small differences are not worth investigating; checking a $0.20 difference costs more in staff time than the $0.20 itself.
+- Price differences are checked in both directions (over- and undercharges), because any change from the agreed price may be unauthorized.
