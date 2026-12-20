@@ -51,6 +51,7 @@ def check_quantity(invoice):
 
     return None
 
+
 conn = sqlite3.connect("workbench.db")
 conn.row_factory = sqlite3.Row
 
@@ -58,10 +59,13 @@ invoices = conn.execute("""
     SELECT
         i.*,
         v.bank_account AS vendor_bank,
-        r.qty_received
+        r.qty_received,
+        p.unit_price AS po_price
     FROM invoices AS i
     JOIN vendors AS v
         ON i.vendor_id = v.vendor_id
+    LEFT JOIN purchase_orders AS p
+        ON i.po_id = p.po_id
     LEFT JOIN (
         SELECT po_id, SUM(quantity_received) AS qty_received
         FROM receipts
@@ -73,6 +77,7 @@ invoices = conn.execute("""
 
 seen = set()
 
+
 for invoice in invoices:
     print(
         invoice["invoice_id"],
@@ -80,7 +85,8 @@ for invoice in invoices:
         check_bank_change(invoice),
         check_calculation(invoice),
         check_duplicate(invoice, seen),
-        check_quantity(invoice)
+        check_quantity(invoice),
+        check_price(invoice)
     )
 
 conn.close()
