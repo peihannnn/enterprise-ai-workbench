@@ -1,4 +1,4 @@
-from src.rules import check_missing_po, check_bank_change, check_quantity
+from src.rules import check_missing_po, check_bank_change, check_price, check_quantity
 
 
 def test_missing_po_flags_invoice_without_po():
@@ -42,3 +42,42 @@ def test_quantity_skips_when_received_is_missing():
     }
 
     assert check_quantity(invoice) is None
+
+def test_check_price_flags_price_above_tolerance():
+    invoice = {
+        "po_price": 15.00,
+        "unit_price": 18.00,
+        "quantity": 50
+    }
+
+    assert check_price(invoice) == "price_mismatch"
+
+def test_check_price_within_tiolerance_passes():
+    invoice = {
+        "po_price": 15.00,
+        "unit_price": 15.20,
+        "quantity": 50
+    }
+
+    assert check_price(invoice) is None
+
+def test_check_price_flags_price_below_tolerance():
+    invoice = {
+        "po_price": 20.00,
+        "unit_price": 10.00,
+        "quantity": 10
+    }
+
+    assert check_price(invoice) == "price_mismatch"
+
+def test_check_price_skips_when_po_price_is_missing():
+    invoice = {
+        "po_price": None,
+        "unit_price": 15.00,
+        "quantity": 50
+    }
+
+    assert check_price(invoice) is None
+    
+
+    
