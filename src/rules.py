@@ -51,6 +51,22 @@ def check_quantity(invoice):
 
     return None
 
+def check_price(invoice):
+    po_price = invoice["po_price"]
+    invoice_price = invoice["unit_price"]
+    quantity = invoice["quantity"]
+
+    if po_price is None:
+        return None
+
+    diff_per_item = abs(invoice_price - po_price)
+    dollar_diff = diff_per_item * quantity
+    percent_diff = diff_per_item / po_price * 100
+
+    if percent_diff > 2 or dollar_diff > 100:
+        return "price_mismatch"
+
+    return None
 
 conn = sqlite3.connect("workbench.db")
 conn.row_factory = sqlite3.Row
