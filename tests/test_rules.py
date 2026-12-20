@@ -1,4 +1,4 @@
-from src.rules import check_missing_po, check_bank_change, check_price, check_quantity
+from src.rules import check_calculation, check_missing_po, check_bank_change, check_price, check_quantity
 
 
 def test_missing_po_flags_invoice_without_po():
@@ -52,7 +52,7 @@ def test_check_price_flags_price_above_tolerance():
 
     assert check_price(invoice) == "price_mismatch"
 
-def test_check_price_within_tiolerance_passes():
+def test_check_price_within_tolerance_passes():
     invoice = {
         "po_price": 15.00,
         "unit_price": 15.20,
@@ -61,7 +61,7 @@ def test_check_price_within_tiolerance_passes():
 
     assert check_price(invoice) is None
 
-def test_check_price_flags_price_below_tolerance():
+def test_check_price_flags_price_undercharge():
     invoice = {
         "po_price": 20.00,
         "unit_price": 10.00,
@@ -78,6 +78,36 @@ def test_check_price_skips_when_po_price_is_missing():
     }
 
     assert check_price(invoice) is None
-    
 
-    
+def test_check_calculation_flags_subtotal_mismatch():
+    invoice = {
+        "quantity": 20,
+        "unit_price": 200.00,
+        "subtotal": 4500.00,
+        "tax": 0.00,
+        "total": 4400.00
+    }
+
+    assert check_calculation(invoice) == "calculation_error"
+
+def test_check_calculation_flags_total_mismatch():
+    invoice = {
+        "quantity": 20,
+        "unit_price": 200.00,
+        "subtotal": 4500.00,
+        "tax": 000.00,
+        "total": 4500.00
+    }
+
+    assert check_calculation(invoice) == "calculation_error"
+
+def test_check_calculation_passes_when_totals_match():
+    invoice = {
+        "quantity": 20,
+        "unit_price": 200.00,
+        "subtotal": 4000.00,
+        "tax": 0.00,
+        "total": 4000.00
+    }
+
+    assert check_calculation(invoice) is None   
