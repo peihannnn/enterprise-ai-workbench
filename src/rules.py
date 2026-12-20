@@ -68,6 +68,21 @@ def check_price(invoice):
 
     return None
 
+def route(labels):
+    if not labels:
+        return "auto_approve"
+
+    if "bank_change" in labels:
+        return "human_only"
+
+    if (
+        "calculation_error" in labels
+        or "duplicate_invoice" in labels
+    ):
+        return "rules_hold"
+
+    return "ai_review"
+
 conn = sqlite3.connect("workbench.db")
 conn.row_factory = sqlite3.Row
 
@@ -93,16 +108,36 @@ invoices = conn.execute("""
 
 seen = set()
 
-
 for invoice in invoices:
+    labels = []
+
+    result = check_missing_po(invoice)
+    if result is not None:
+        labels.append(result)
+
+    result = check_bank_change(invoice)
+    if result is not None:
+        labels.append(result)
+
+    result = check_calculation(invoice)
+    if result is not None:
+        labels.append(result)
+
+    result = check_duplicate(invoice, seen)
+    if result is not None:
+        labels.append(result)
+
+    result = check_quantity(invoice)
+    if result is not None:
+        labels.append(result)
+
+    result = check_price(invoice)
+    if result is not None:
+        labels.append(result)
+
     print(
         invoice["invoice_id"],
-        check_missing_po(invoice),
-        check_bank_change(invoice),
-        check_calculation(invoice),
-        check_duplicate(invoice, seen),
-        check_quantity(invoice),
-        check_price(invoice)
-    )
-
+        labels,
+        route(labels)
+)
 conn.close()
