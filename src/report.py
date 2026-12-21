@@ -8,7 +8,9 @@ if __name__ == "__main__":
 
     invoices = load_invoices(conn)
     seen = set()
+
     by_vendor = {}
+    all_labels = []
 
     for invoice in invoices:
         labels = get_labels(invoice, seen)
@@ -16,12 +18,29 @@ if __name__ == "__main__":
         if not labels:
             continue
 
-        key = invoice["vendor_id"]
+        all_labels.extend(labels)
 
-        if key not in by_vendor:
-            by_vendor[key] = []
+        vendor_id = invoice["vendor_id"]
 
-        by_vendor[key].append(invoice["invoice_id"])
+        if vendor_id not in by_vendor:
+            by_vendor[vendor_id] = []
 
+        by_vendor[vendor_id].append(invoice["invoice_id"])
+
+    print("Exceptions by vendor:")
     print(by_vendor)
+
+    counts = {}
+    for label in all_labels:
+        counts[label] = counts.get(label, 0) + 1
+
+    ranked = sorted(counts, key=counts.get, reverse=True)
+
+    print("Exceptions by type:")
+
+    for label in ranked:
+        print(label, counts.get(label))
+
     conn.close()
+
+        
