@@ -83,12 +83,37 @@ def route(labels):
 
     return "ai_review"
 
-if __name__ == "__main__":
+def get_labels(invoice, seen):
+    labels = []
 
-    conn = sqlite3.connect("workbench.db")
-    conn.row_factory = sqlite3.Row
+    result = check_missing_po(invoice)
+    if result is not None:
+        labels.append(result)
 
-    invoices = conn.execute("""
+    result = check_bank_change(invoice)
+    if result is not None:
+        labels.append(result)
+
+    result = check_calculation(invoice)
+    if result is not None:
+        labels.append(result)       
+
+    result = check_duplicate(invoice, seen)
+    if result is not None:
+        labels.append(result)
+    
+    result = check_quantity(invoice)
+    if result is not None:
+        labels.append(result)
+
+    result = check_price(invoice)
+    if result is not None:
+        labels.append(result)
+
+    return labels
+
+def load_invoices(conn):
+    return conn.execute("""
         SELECT
             i.*,
             v.bank_account AS vendor_bank,
@@ -108,38 +133,22 @@ if __name__ == "__main__":
         ORDER BY i.invoice_id
     """).fetchall()
 
+if __name__ == "__main__":
+    conn = sqlite3.connect("workbench.db")
+    conn.row_factory = sqlite3.Row
+
+    invoices = load_invoices(conn)
+
     seen = set()
 
     for invoice in invoices:
-        labels = []
-
-        result = check_missing_po(invoice)
-        if result is not None:
-            labels.append(result)
-
-        result = check_bank_change(invoice)
-        if result is not None:
-            labels.append(result)
-
-        result = check_calculation(invoice)
-        if result is not None:
-            labels.append(result)
-
-        result = check_duplicate(invoice, seen)
-        if result is not None:
-            labels.append(result)
-
-        result = check_quantity(invoice)
-        if result is not None:
-            labels.append(result)
-
-        result = check_price(invoice)
-        if result is not None:
-            labels.append(result)
-
+        labels = get_labels(invoice, seen)
         print(
             invoice["invoice_id"],
             labels,
             route(labels)
-    )
+        )
+
     conn.close()
+
+
