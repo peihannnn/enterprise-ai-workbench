@@ -24,9 +24,40 @@ def make_clean(n):
     }
 
 
-if __name__ == "__main__":
-    invoice = make_clean(1)
-    print(invoice)
+# Paste the new function here
+def make_price_within(n):
+    invoice = make_clean(n)
+    invoice["invoice_number"] = f"PW-{n}"
+    invoice["po_price"] = 19.80
+    return invoice
 
-    labels = get_labels(invoice, set())
-    print(labels, route(labels))
+
+def make_price_mismatch(n):
+    invoice = make_clean(n)
+    invoice["invoice_number"] = f"PM-{n}"
+    invoice["po_price"] = 15.00
+    return invoice
+
+
+def make_missing_po(n):
+    invoice = make_clean(n)
+    invoice["invoice_number"] = f"MP-{n}"
+    invoice["po_id"] = None
+    invoice["po_price"] = None
+    invoice["qty_received"] = None
+    return invoice
+
+if __name__ == "__main__":
+    invoices = [
+        make_price_within(1),
+        make_price_mismatch(1),
+        make_missing_po(1),
+    ]
+
+    for invoice in invoices:
+        labels = get_labels(invoice, set())
+        print(
+            invoice["invoice_number"],
+            labels,
+            route(labels),
+        )
