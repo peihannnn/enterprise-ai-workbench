@@ -47,11 +47,22 @@ def make_missing_po(n):
     invoice["qty_received"] = None
     return invoice
 
+def make_calculation_error(n):
+    invoice = make_clean(n)
+    invoice["invoice_number"] = f"CE-{n}"
+    invoice["total"] = invoice["total"] + 100
+    return invoice
+
+def make_bank_change(n):
+    invoice = make_clean(n)
+    invoice["invoice_number"] = f"BC-{n}"
+    invoice["bank_account"] = "9999"
+    return invoice
+
 if __name__ == "__main__":
     invoices = [
-        make_price_within(1),
-        make_price_mismatch(1),
-        make_missing_po(1),
+        make_calculation_error(1),
+        make_bank_change(1),
     ]
 
     for invoice in invoices:
