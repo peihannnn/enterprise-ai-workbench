@@ -59,16 +59,16 @@ def make_bank_change(n):
     invoice["bank_account"] = "9999"
     return invoice
 
-if __name__ == "__main__":
-    invoices = [
-        make_calculation_error(1),
-        make_bank_change(1),
-    ]
+def make_duplicate(n):
+    invoice = make_clean(n)
+    return invoice
 
-    for invoice in invoices:
-        labels = get_labels(invoice, set())
-        print(
-            invoice["invoice_number"],
-            labels,
-            route(labels),
-        )
+if __name__ == "__main__":
+    seen = set()
+
+    for invoice in [
+        make_clean(1),
+        make_duplicate(1),
+    ]:
+        labels = get_labels(invoice, seen)
+        print(invoice["invoice_number"], labels, route(labels))
