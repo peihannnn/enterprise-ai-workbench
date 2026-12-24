@@ -82,16 +82,34 @@ def make_quantity_and_calc(n):
     invoice["total"] = invoice["total"] + 100
     return invoice
 
-if __name__ == "__main__":
-    invoices = [
-        make_price_and_bank(1),
-        make_quantity_and_calc(1),
-    ]
+PLAN = [
+    (make_clean, 20, "auto_approve"),
+    (make_duplicate, 10, "rules_hold"),
+    (make_price_within, 10, "auto_approve"),
+    (make_quantity_mismatch, 10, "ai_review"),
+    (make_price_mismatch, 10, "ai_review"),
+    (make_missing_po, 10, "ai_review"),
+    (make_calculation_error, 10, "rules_hold"),
+    (make_bank_change, 10, "human_only"),
+    (make_price_and_bank, 5, "human_only"),
+    (make_quantity_and_calc, 5, "rules_hold"),
+]
 
-    for invoice in invoices:
-        labels = get_labels(invoice, set())
-        print(
-            invoice["invoice_number"],
-            labels,
-            route(labels),
-        )
+
+def build_cases():
+    cases = []
+
+    for recipe, count, expected in PLAN:
+        for n in range(1, count + 1):
+            invoice = recipe(n)
+            invoice["invoice_id"] = 1001 + len(cases)
+            cases.append((invoice, expected))
+
+    return cases
+
+if __name__ == "__main__":
+    cases = build_cases()
+    print(len(cases))
+
+    for invoice, expected in [cases[0], cases[20], cases[-1]]:
+        print(invoice["invoice_id"], invoice["invoice_number"], expected)
