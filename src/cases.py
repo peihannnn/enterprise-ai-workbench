@@ -23,6 +23,12 @@ def make_clean(n):
         "po_price": price,
     }
 
+def make_quantity_mismatch(n):
+    invoice = make_clean(n)
+    invoice["invoice_number"] = f"QT-{n}"
+    invoice["qty_received"] = invoice["quantity"] - 1
+    return invoice
+
 
 # Paste the new function here
 def make_price_within(n):
@@ -63,12 +69,29 @@ def make_duplicate(n):
     invoice = make_clean(n)
     return invoice
 
-if __name__ == "__main__":
-    seen = set()
+def make_price_and_bank(n):
+    invoice = make_price_mismatch(n)
+    invoice["invoice_number"] = f"PB-{n}"
+    invoice["bank_account"] = "9999"
+    return invoice
 
-    for invoice in [
-        make_clean(1),
-        make_duplicate(1),
-    ]:
-        labels = get_labels(invoice, seen)
-        print(invoice["invoice_number"], labels, route(labels))
+
+def make_quantity_and_calc(n):
+    invoice = make_quantity_mismatch(n)
+    invoice["invoice_number"] = f"QC-{n}"
+    invoice["total"] = invoice["total"] + 100
+    return invoice
+
+if __name__ == "__main__":
+    invoices = [
+        make_price_and_bank(1),
+        make_quantity_and_calc(1),
+    ]
+
+    for invoice in invoices:
+        labels = get_labels(invoice, set())
+        print(
+            invoice["invoice_number"],
+            labels,
+            route(labels),
+        )
