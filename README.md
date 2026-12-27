@@ -18,10 +18,43 @@ This takes a lot of time, and rushed decisions lead to costly mistakes: overpayi
 Invoice → Rules engine → AI agent (exceptions only) → Guardrails → Human review → Audit log
 
 ## Status
-- [x] Day 1: Project setup
-- [ ] Phase 1: Business process and data
-- [ ] Phase 2: Rules engine
-- [ ] Phase 3: AI agent
-- [ ] Phase 4: Evals
-- [ ] Phase 5: Review screen
-- [ ] Phase 6: Demo and case study
+## Results so far
+
+The rules engine matches the expected route on **100 out of 100 synthetic invoices**.
+
+| Route | Invoices | Who finishes it |
+|---|---:|---|
+| auto_approve | 30 | Rules |
+| rules_hold | 25 | Rules (payment stopped) |
+| ai_review | 30 | AI agent (not built yet) |
+| human_only | 15 | A person |
+
+The rules engine can independently determine the processing route for 55% of these synthetic invoices.
+
+I chose the mix of cases, so these shares are not a real-world automation rate.
+
+## Why not send everything to AI?
+
+Some invoices are correct, and some errors can be detected using deterministic rules without AI reasoning. Using rules for straightforward cases reduces unnecessary AI costs and makes decisions easier to verify. AI agents can handle cases that require further investigation, while high-risk cases, such as bank account changes, should be reviewed by a human.
+
+## Run it
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+sqlite3 workbench.db < db/schema.sql
+sqlite3 workbench.db < db/seed.sql
+python -m pytest
+python -m src.evaluate_cases
+```
+
+## Status
+
+- [x] Business process and data
+- [x] Rules engine, tests and 100-case evaluation
+- [ ] AI agent and guardrails
+- [ ] Agent evaluation
+- [ ] Audit log and API
+- [ ] Review screens
+- [ ] Deployment and case study

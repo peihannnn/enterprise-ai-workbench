@@ -1,6 +1,3 @@
-from src.rules import get_labels, route
-
-
 def make_clean(n):
     quantity = 10 + n
     price = 20.00
@@ -29,8 +26,6 @@ def make_quantity_mismatch(n):
     invoice["qty_received"] = invoice["quantity"] - 1
     return invoice
 
-
-# Paste the new function here
 def make_price_within(n):
     invoice = make_clean(n)
     invoice["invoice_number"] = f"PW-{n}"
