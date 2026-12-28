@@ -1,1 +1,4 @@
 pytest
+openai
+pydantic
+python-dotenv

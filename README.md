@@ -17,7 +17,7 @@ This takes a lot of time, and rushed decisions lead to costly mistakes: overpayi
 ## How it works
 Invoice → Rules engine → AI agent (exceptions only) → Guardrails → Human review → Audit log
 
-## Status
+
 ## Results so far
 
 The rules engine matches the expected route on **100 out of 100 synthetic invoices**.
