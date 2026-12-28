@@ -58,7 +58,7 @@ VALUES (
     701,
     1,
     103,
-    'supplier@example.com',
+    'billing@acme.example',
     '2026-11-13',
     'Partial delivery of chairs',
     'We delivered 80 chairs. The remaining 20 chairs will be shipped separately.'
