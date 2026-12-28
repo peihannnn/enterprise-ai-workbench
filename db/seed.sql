@@ -45,3 +45,22 @@ INSERT INTO invoices (invoice_id, invoice_number, vendor_id,po_id, quantity, uni
     (909, 'C-202', 3, 107, 20, 200.00, 4000, 0, 4400, '3333', '2026-11-20'),   -- Case 9: calculation error
     (910, 'C-203', 3, 108, 30, 55.00, 1650, 0, 1650, '3333', '2026-11-22');    -- Case 10: clean
     
+INSERT INTO emails (
+    email_id,
+    vendor_id,
+    po_id,
+    sender,
+    sent_date,
+    subject,
+    body
+)
+VALUES (
+    701,
+    1,
+    103,
+    'supplier@example.com',
+    '2026-11-13',
+    'Partial delivery of chairs',
+    'We delivered 80 chairs. The remaining 20 chairs will be shipped separately.'
+);
+
