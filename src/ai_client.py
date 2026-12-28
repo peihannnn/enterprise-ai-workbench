@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
 from openai import OpenAI
+from src.recommendation import Recommendation
 
 load_dotenv()
 
@@ -9,23 +10,40 @@ client = OpenAI(
     api_key=os.environ["OPENROUTER_API_KEY"]
 )
 
-def review_invoice():
+INSTRUCTIONS = """You review vendor invoices.
+Reply with ONLY valid JSON.
+Use exactly these fields:
+- action: approve, hold, or investigate
+- reason: one short sentence
+
+Do not include Markdown or other text.
+"""
+
+def review_invoice(invoice, labels):
+    facts = (
+        f"Problems: {labels}\n"
+        f"Billed quantity: {invoice['quantity']}\n"
+        f"Received quantity: {invoice['qty_received']}\n"
+        f"Invoice price: {invoice['unit_price']}\n"
+        f"PO price: {invoice['po_price']}"
+    )
+
     response = client.chat.completions.create(
         model="openrouter/free",
         messages=[
-            {
-                "role": "user",
-                "content": (
-                    "An invoice billed 12 units, "
-                    "but only 10 units were received. "
-                    "Explain the issue in one sentence."
-                )
-            }
+            {"role": "system", "content": INSTRUCTIONS},
+            {"role": "user", "content": facts},
         ]
     )
-
-    print(response.choices[0].message.content)
-
+    text = response.choices[0].message.content
+    return Recommendation.model_validate_json(text)
 
 if __name__ == "__main__":
-    review_invoice()
+    from src.cases import make_quantity_mismatch
+    from src.rules import get_labels
+
+    invoice = make_quantity_mismatch(1)
+    labels = get_labels(invoice, set())
+
+    print(labels)
+    print(review_invoice(invoice, labels))
