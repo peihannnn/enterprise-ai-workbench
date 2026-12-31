@@ -39,7 +39,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "search_emails",
-            "description": "Search a vendor's email messages for a keyword.",
+            "description": "Search a vendor's emails (subject and body) for one simple keyword, such as the item name.",
             "parameters": {
                 "type": "object",
                 "properties": {

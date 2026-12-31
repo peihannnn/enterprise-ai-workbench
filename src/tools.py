@@ -26,12 +26,11 @@ def search_emails(conn, vendor_id, keyword):
     pattern = f"%{keyword}%"
 
     rows = conn.execute(
-        "SELECT * FROM emails WHERE vendor_id = ? AND body LIKE ?",
-        (vendor_id, pattern)
+        "SELECT * FROM emails WHERE vendor_id = ? AND (body LIKE ? OR subject LIKE ?)",
+        (vendor_id, pattern, pattern),
     ).fetchall()
 
     return [dict(row) for row in rows]
-
 
 def check_vendor_history(conn, vendor_id):
     rows = conn.execute(
@@ -55,4 +54,5 @@ if __name__ == "__main__":
 
     print([inv["invoice_id"] for inv in check_vendor_history(conn, 2)])
 
+    print (search_emails(conn, 1, "partial"))
     conn.close()
