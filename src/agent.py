@@ -1,6 +1,7 @@
 import json
 import sqlite3
 
+from src.recommendation import Recommendation
 from src.ai_client import client
 from src.tools import (
     lookup_po, 
@@ -104,6 +105,27 @@ def investigate(conn, question):
 
     return "Stopped: too many steps"
 
+POLICY = """You decide what to do with a problem invoice, using the findings you are given.
+
+Company policy:
+- approve: the findings fully explain the problem, and the full amount is owed now
+- hold: some of the amount is not owed yet, or must be corrected first
+- investigate: the findings are insufficient or conflicting, and more information is needed before making a decision
+
+Reply with ONLY valid JSON, no Markdown:
+{"action": "...", "reason": "one short sentence"}"""
+
+
+def decide(findings):
+    response = client.chat.completions.create(
+        model="openrouter/free",
+        messages=[
+            {"role": "system", "content": POLICY},
+            {"role": "user", "content": findings},
+        ],
+    )
+    text = response.choices[0].message.content
+    return Recommendation.model_validate_json(text)
 
 if __name__ == "__main__":
     conn = sqlite3.connect("workbench.db")
@@ -113,6 +135,12 @@ if __name__ == "__main__":
         "Invoice 903 from vendor 1 bills 100 chairs on PO 103. "
         "Were all 100 received? If not, find out why."
     )
-    print("AI:", investigate(conn, question))
+    findings = investigate(conn, question)
+
+    print("FINDINGS:", findings)
+
+    decision = decide(findings)
+
+    print("DECISION:", decision)
 
     conn.close()
