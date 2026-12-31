@@ -4,9 +4,6 @@ INSERT INTO vendors (vendor_id, name, email, phone, bank_account, bank_account_c
     (2, 'Bright Office',   'ap@brightoffice.example', '312-555-0102', '2222', NULL),
     (3, 'Cedar Furniture', 'finance@cedar.example',   '718-555-0103', '3333', NULL);
 
-
-
-
 -- ==== PURCHASE ORDERS ====
 INSERT INTO purchase_orders (po_id, vendor_id, item, quantity, unit_price, order_date, requested_by) VALUES
     (101, 1, 'Chair', 100, 50.00, '2026-11-01', 'Maria Lopez'),
@@ -64,3 +61,13 @@ VALUES (
     'We delivered 80 chairs. The remaining 20 chairs will be shipped separately.'
 );
 
+-- Case 905: vendor announced a price increase, but we never agreed to it
+-- Case 907: vendor claims a verbal order, but names no requester
+
+INSERT INTO emails (email_id, vendor_id, po_id, sender, sent_date, subject, body) VALUES
+    (702, 2, 105, 'ap@brightoffice.example', '2026-11-16',
+     'Updated lamp pricing for PO 105',
+     'Our lamp price increased from $15 to $18 per unit this month. All 50 lamps ordered by James Chen have been delivered.'),
+    (703, 3, NULL, 'finance@cedar.example', '2026-11-18',
+     'Furniture order confirmation for invoice C-201',
+     'We received a verbal request from your purchasing team for 10 furniture items. We have not yet received a purchase order number.');
