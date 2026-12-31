@@ -72,41 +72,47 @@ TOOL_FUNCTIONS = {
     "check_vendor_history": check_vendor_history,
 }
 
+MAX_STEPS = 5
+
+
+def investigate(conn, question):
+    messages = [{"role": "user", "content": question}]
+
+    for step in range(MAX_STEPS):                      # blank 1
+        response = client.chat.completions.create(
+            model="openrouter/free",
+            messages=messages,                        # blank 2
+            tools=TOOLS,
+        )
+        message = response.choices[0].message
+        messages.append(message)
+
+        if not message.tool_calls:
+            return message.content                          # blank 3: the AI's text answer
+
+        for call in message.tool_calls:
+            function = TOOL_FUNCTIONS[call.function.name]
+            args = json.loads(call.function.arguments)
+            result = function(conn, **args)
+            print("STEP", step + 1, call.function.name, args)
+
+            messages.append({
+                "role": "tool",
+                "tool_call_id": call.id,
+                "content": json.dumps(result),
+            })
+
+    return "Stopped: too many steps"
+
+
 if __name__ == "__main__":
     conn = sqlite3.connect("workbench.db")
     conn.row_factory = sqlite3.Row
-    question = "Search vendor 1's emails for 'chair'. What happened to the remaining 20 chairs?"    
-    messages = [{"role": "user", "content": question}]
 
-    response = client.chat.completions.create(
-        model="openrouter/free",
-        messages=[{"role": "user", "content": question}],
-        tools= TOOLS,
+    question = (
+        "Invoice 903 from vendor 1 bills 100 chairs on PO 103. "
+        "Were all 100 received? If not, find out why."
     )
-
-    message = response.choices[0].message
-    
-    messages.append(message)
-
-    for call in message.tool_calls or []:
-        function = TOOL_FUNCTIONS[call.function.name]
-        args = json.loads(call.function.arguments)
-        result = function(conn, **args)
-        print("TOOL:", call.function.name, result)
-
-        messages.append({
-            "role": "tool",
-            "tool_call_id": call.id,
-            "content": json.dumps(result),
-        })
-
-    final = client.chat.completions.create(
-        model="openrouter/free",
-        messages=messages,
-        tools=TOOLS,
-    )
-
-    print("AI:", final.choices[0].message.content)
+    print("AI:", investigate(conn, question))
 
     conn.close()
-    
