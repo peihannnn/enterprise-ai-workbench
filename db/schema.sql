@@ -52,3 +52,14 @@ CREATE TABLE emails (
     subject     TEXT,
     body        TEXT
 );
+
+CREATE TABLE agent_runs (
+    run_id        INTEGER PRIMARY KEY,
+    invoice_id    INTEGER NOT NULL REFERENCES invoices(invoice_id),  -- blank 1
+    run_at        TEXT DEFAULT CURRENT_TIMESTAMP,   -- filled in automatically (UTC time)
+    findings      TEXT,
+    ai_action     TEXT NOT NULL,     -- what the AI said
+    reason        TEXT,
+    problems      TEXT,              -- guardrails that fired
+    final_action        TEXT NOT NULL      -- blank 2: what we do after guardrails
+);
