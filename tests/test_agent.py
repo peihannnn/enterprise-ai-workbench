@@ -141,3 +141,19 @@ def test_guardrail_stops_wrong_approval(conn, use_replies):
     assert result["final_action"] == "investigate"
     assert fake.calls[-1]["messages"][-1]["content"] == result["findings"]
 
+def test_save_run_stores_both_actions(conn):
+    agent.save_run(conn, {
+        "invoice_id": 905,
+        "findings": "The vendor raised the price.",
+        "ai_action": "approve",
+        "reason": "The email explains it",
+        "problems": ["price_not_approved"],
+        "final_action": "investigate",
+    })
+
+    row = conn.execute("SELECT * FROM agent_runs").fetchone()
+
+    assert row["ai_action"] == "approve"
+    assert row["final_action"] == "investigate"
+    assert json.loads(row["problems"]) == ["price_not_approved"]
+    assert not conn.in_transaction

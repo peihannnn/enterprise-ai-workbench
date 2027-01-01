@@ -154,6 +154,23 @@ def review_case(conn, invoice, labels, question):
         "final_action": action,               # blank 3
     }
 
+def save_run(conn, result):
+    conn.execute(
+        """INSERT INTO agent_runs
+               (invoice_id, findings, ai_action, reason, problems, final_action)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (
+            result["invoice_id"],
+            result["findings"],
+            result["ai_action"],                   # blank 1
+            result["reason"],
+            json.dumps(result["problems"]),       # blank 2: this one is a list
+            result["final_action"],
+        ),
+    )
+    conn.commit()                             # blank 3: save it for real
+
+
 if __name__ == "__main__":
     conn = sqlite3.connect("agent-eval.db")
     conn.row_factory = sqlite3.Row
