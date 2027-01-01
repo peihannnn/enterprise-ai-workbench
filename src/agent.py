@@ -1,6 +1,7 @@
 import json
 import sqlite3
 
+from src.guardrails import apply_guardrails
 from src.recommendation import Recommendation
 from src.ai_client import client
 from src.tools import (
@@ -135,6 +136,23 @@ def decide(findings):
     )
     text = response.choices[0].message.content
     return Recommendation.model_validate_json(text)
+
+def review_case(conn, invoice, labels, question):
+    findings = investigate(conn, question)
+    decision = decide(findings)                 # blank 1
+
+    action, problems = apply_guardrails(
+        conn, decision.action, invoice, labels  # blank 2
+    )
+
+    return {
+        "invoice_id": invoice["invoice_id"],
+        "findings": findings,
+        "ai_action": decision.action,
+        "reason": decision.reason,
+        "problems": problems,
+        "final_action": action,               # blank 3
+    }
 
 if __name__ == "__main__":
     conn = sqlite3.connect("agent-eval.db")

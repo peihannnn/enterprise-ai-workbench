@@ -121,3 +121,23 @@ def test_decide_rejects_unknown_action(use_replies):
 
     with pytest.raises(ValueError):
         agent.decide("findings")
+
+def test_guardrail_stops_wrong_approval(conn, use_replies):
+    from src.rules import load_invoices
+
+    invoices = {i["invoice_id"]: i for i in load_invoices(conn)}
+
+    fake = use_replies(
+        text_reply("The vendor raised the lamp price to $18."),
+        text_reply('{"action": "approve", "reason": "The email explains it"}'),
+    )
+
+    result = agent.review_case(
+        conn, invoices[905], ["price_mismatch"], "question"
+    )
+
+    assert result["ai_action"] == "approve"
+    assert result["problems"] == ["price_not_approved"]
+    assert result["final_action"] == "investigate"
+    assert fake.calls[-1]["messages"][-1]["content"] == result["findings"]
+
