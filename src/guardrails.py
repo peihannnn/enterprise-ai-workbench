@@ -36,25 +36,28 @@ def final_action(action, problems):
         return "investigate"
     return action
 
+def apply_guardrails(conn, action, invoice, labels):
+    emails = conn.execute(
+        "SELECT * FROM emails WHERE po_id = ?",
+        (invoice["po_id"],)
+    ).fetchall()
+
+    problems = check_guardrails(action, invoice, labels, emails)
+
+    return final_action(action, problems), problems
+
 if __name__ == "__main__":
-    from src.cases import make_bank_change, make_price_mismatch, make_quantity_mismatch
+    import sqlite3
+    from src.rules import get_labels, load_invoices, route
 
-    short = make_quantity_mismatch(1)
+    conn = sqlite3.connect("agent-eval.db")
+    conn.row_factory = sqlite3.Row
+    seen = set()
 
-    print(check_guardrails("approve", short, ["quantity_mismatch"]))
-    print(check_guardrails("hold", short, ["quantity_mismatch"]))
-    print(check_guardrails("approve", make_bank_change(1), ["bank_change"]))
-    print(check_guardrails("approve", make_price_mismatch(1), ["price_mismatch"]))
+    # Pretend the AI wrongly approves everything.
+    for invoice in load_invoices(conn):
+        labels = get_labels(invoice, seen)
+        if route(labels) == "ai_review":
+            print(invoice["invoice_id"], apply_guardrails(conn, "approve", invoice, labels))
 
-    large = make_price_mismatch(1)
-    large["total"] = APPROVE_LIMIT + 1
-
-    print(check_guardrails("approve", large, ["price_mismatch"]))
-
-    price = make_price_mismatch(1)
-    our_email = [{"sender": "procurement@workbench.example"}]
-    print(check_guardrails("approve", price, ["price_mismatch"], our_email))
-
-    print(final_action("approve", ["price_not_approved"]))
-    print(final_action("approve", []))
-    print(final_action("hold", []))
+    conn.close()
