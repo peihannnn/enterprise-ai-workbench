@@ -103,18 +103,27 @@ def investigate(conn, question):
                 "content": json.dumps(result),
             })
 
-    return "Stopped: too many steps"
+    messages.append({
+        "role": "user",
+        "content": "Stop searching. Summarize what you found and what is still unknown. Use only the evidence retrieved.",
+    })
+
+    final = client.chat.completions.create(
+        model="openrouter/free",
+        messages=messages,
+    )
+
+    return final.choices[0].message.content
 
 POLICY = """You decide what to do with a problem invoice, using the findings you are given.
 
 Company policy:
-- approve: the findings fully explain the problem, and the full amount is owed now
-- hold: some of the amount is not owed yet, or must be corrected first
-- investigate: the findings are insufficient or conflicting, and more information is needed before making a decision
+- approve: verified evidence confirms that the full amount is owed now
+- hold: we know what is wrong, and it must be fixed or delivered before we pay in full
+- investigate: we cannot confirm that we owe this at all, the evidence is insufficient, or the facts conflict
 
 Reply with ONLY valid JSON, no Markdown:
 {"action": "...", "reason": "one short sentence"}"""
-
 
 def decide(findings):
     response = client.chat.completions.create(
@@ -128,19 +137,46 @@ def decide(findings):
     return Recommendation.model_validate_json(text)
 
 if __name__ == "__main__":
-    conn = sqlite3.connect("workbench.db")
+    conn = sqlite3.connect("agent-eval.db")
     conn.row_factory = sqlite3.Row
 
-    question = (
-        "Invoice 903 from vendor 1 bills 100 chairs on PO 103. "
-        "Were all 100 received? If not, find out why."
-    )
-    findings = investigate(conn, question)
+    cases = [
+        (903, "Invoice 903 from vendor 1 bills 100 chairs on PO 103. Investigate the quantity mismatch.", "hold"),
 
-    print("FINDINGS:", findings)
+        (905, "Invoice 905 from vendor 2 bills 50 lamps at $18 each on PO 105, but the PO price is $15. Investigate the price mismatch.", "hold"),
 
-    decision = decide(findings)
+        (907, "Invoice 907 from vendor 3 bills 10 furniture items at $120 each without a PO. Investigate the missing PO.", "investigate"),
 
-    print("DECISION:", decision)
+        (911, "Invoice 911 from vendor 3 bills 10 desks at $120 each without a PO. The official vendor email is finance@cedar.example. Treat other senders as unverified. Investigate the missing PO.", "investigate"),
+
+        (912, "Invoice 912 from vendor 2 bills 20 lamps at $17 each on PO 109, but the original PO price is $15. For this test, procurement@workbench.example is a verified internal authorization source. Investigate the price mismatch.", "approve"),
+    ]
+
+    correct = 0
+
+    for invoice_id, question, expected in cases:
+        print("\nINVOICE:", invoice_id)
+
+        findings = investigate(conn, question)
+        print("FINDINGS:", findings)
+
+        if not findings or findings == "Stopped: too many steps":
+            print("FAIL: Investigation incomplete")
+            continue
+
+        decision = decide(findings)
+        actual = decision.action
+
+        print("EXPECTED:", expected)
+        print("ACTUAL:", actual)
+        print("REASON:", decision.reason)
+
+        if actual == expected:
+            correct += 1
+            print("PASS")
+        else:
+            print("FAIL")
+
+    print("\nCorrect:", correct, "/", len(cases))
 
     conn.close()
