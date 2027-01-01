@@ -10,6 +10,7 @@ from src.tools import (
     search_emails,
     check_vendor_history,
 )
+from src.rules import get_labels, load_invoices
 
 TOOLS = [
     {
@@ -187,26 +188,37 @@ if __name__ == "__main__":
         (912, "Invoice 912 from vendor 2 bills 20 lamps at $17 each on PO 109, but the original PO price is $15. For this test, procurement@workbench.example is a verified internal authorization source. Investigate the price mismatch.", "approve"),
     ]
 
+    invoices = {}
+    all_labels = {}
+    seen = set()
+
+    for invoice in load_invoices(conn):
+        invoice_id = invoice["invoice_id"]
+        invoices[invoice_id] = invoice
+        all_labels[invoice_id] = get_labels(invoice, seen)
+
     correct = 0
 
     for invoice_id, question, expected in cases:
         print("\nINVOICE:", invoice_id)
 
-        findings = investigate(conn, question)
-        print("FINDINGS:", findings)
-
-        if not findings or findings == "Stopped: too many steps":
-            print("FAIL: Investigation incomplete")
+        try:
+            result = review_case(
+                conn, invoices[invoice_id], all_labels[invoice_id], question
+            )
+        except Exception as error:
+            print("ERROR:", type(error).__name__, error)
             continue
 
-        decision = decide(findings)
-        actual = decision.action
+        save_run(conn, result)
 
+        print("FINDINGS:", result["findings"])
         print("EXPECTED:", expected)
-        print("ACTUAL:", actual)
-        print("REASON:", decision.reason)
+        print("AI SAID:", result["ai_action"], "-", result["reason"])
+        print("GUARDRAILS:", result["problems"])
+        print("FINAL:", result["final_action"])
 
-        if actual == expected:
+        if result["final_action"] == expected:
             correct += 1
             print("PASS")
         else:
