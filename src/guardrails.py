@@ -31,6 +31,10 @@ def check_guardrails(action, invoice, labels, emails=()):
 
     return problems
 
+def final_action(action, problems):
+    if problems:
+        return "investigate"
+    return action
 
 if __name__ == "__main__":
     from src.cases import make_bank_change, make_price_mismatch, make_quantity_mismatch
@@ -50,3 +54,7 @@ if __name__ == "__main__":
     price = make_price_mismatch(1)
     our_email = [{"sender": "procurement@workbench.example"}]
     print(check_guardrails("approve", price, ["price_mismatch"], our_email))
+
+    print(final_action("approve", ["price_not_approved"]))
+    print(final_action("approve", []))
+    print(final_action("hold", []))
