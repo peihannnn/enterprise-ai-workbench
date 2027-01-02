@@ -218,7 +218,7 @@ if __name__ == "__main__":
         print("GUARDRAILS:", result["problems"])
         print("FINAL:", result["final_action"])
 
-        if result["final_action"] == expected:
+        if result["ai_action"] == expected:
             correct += 1
             print("PASS")
         else:
